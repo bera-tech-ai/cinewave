@@ -1,0 +1,793 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: CineWave movie streaming platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: movies
+    description: Movie catalog
+  - name: genres
+    description: Genre browsing
+  - name: search
+    description: Search and discovery
+  - name: watchlist
+    description: User watchlists
+  - name: reviews
+    description: User reviews and ratings
+  - name: history
+    description: Watch history
+  - name: scraping
+    description: Scraping management
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /movies:
+    get:
+      operationId: listMovies
+      tags: [movies]
+      summary: List movies with optional filters
+      parameters:
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: year
+          in: query
+          schema:
+            type: integer
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, oldest, rating, title, popular]
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieListResponse"
+
+  /movies/trending:
+    get:
+      operationId: getTrendingMovies
+      tags: [movies]
+      summary: Get trending movies
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Trending movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /movies/new-releases:
+    get:
+      operationId: getNewReleases
+      tags: [movies]
+      summary: Get new releases
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: New releases
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /movies/top-rated:
+    get:
+      operationId: getTopRated
+      tags: [movies]
+      summary: Get top 100 movies
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Top rated movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /movies/hidden-gems:
+    get:
+      operationId: getHiddenGems
+      tags: [movies]
+      summary: Get hidden gem movies
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hidden gem movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /movies/featured:
+    get:
+      operationId: getFeaturedMovie
+      tags: [movies]
+      summary: Get the current featured/hero movie
+      responses:
+        "200":
+          description: Featured movie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+
+  /movies/stats:
+    get:
+      operationId: getMovieStats
+      tags: [movies]
+      summary: Get platform-wide stats
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieStats"
+
+  /movies/{id}:
+    get:
+      operationId: getMovie
+      tags: [movies]
+      summary: Get a single movie by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieDetail"
+        "404":
+          description: Not found
+
+  /movies/{id}/sources:
+    get:
+      operationId: getMovieSources
+      tags: [movies]
+      summary: Get streaming and download sources for a movie
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Movie sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MovieSource"
+
+  /movies/{id}/related:
+    get:
+      operationId: getRelatedMovies
+      tags: [movies]
+      summary: Get related movies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Related movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
+  /genres:
+    get:
+      operationId: listGenres
+      tags: [genres]
+      summary: List all genres with movie counts
+      responses:
+        "200":
+          description: Genres list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Genre"
+
+  /search:
+    get:
+      operationId: searchMovies
+      tags: [search]
+      summary: Search movies by title, description, or genre
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: year
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+
+  /search/suggestions:
+    get:
+      operationId: getSearchSuggestions
+      tags: [search]
+      summary: Get autocomplete suggestions
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [watchlist]
+      summary: Get the current user's watchlist
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Watchlist items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchlistItem"
+    post:
+      operationId: addToWatchlist
+      tags: [watchlist]
+      summary: Add a movie to watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchlistInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+
+  /watchlist/{movieId}:
+    delete:
+      operationId: removeFromWatchlist
+      tags: [watchlist]
+      summary: Remove a movie from watchlist
+      parameters:
+        - name: movieId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: Get reviews for a movie
+      parameters:
+        - name: movieId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review for a movie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /history:
+    get:
+      operationId: getWatchHistory
+      tags: [history]
+      summary: Get watch history for a user
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Watch history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchHistoryItem"
+    post:
+      operationId: recordWatchProgress
+      tags: [history]
+      summary: Record or update watch progress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchProgressInput"
+      responses:
+        "200":
+          description: Progress recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchHistoryItem"
+
+  /scraping/trigger:
+    post:
+      operationId: triggerScraping
+      tags: [scraping]
+      summary: Manually trigger a scraping run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScrapingTriggerInput"
+      responses:
+        "202":
+          description: Scraping started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScrapingJob"
+
+  /scraping/logs:
+    get:
+      operationId: getScrapingLogs
+      tags: [scraping]
+      summary: Get recent scraping logs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Scraping logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScrapingLog"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    Movie:
+      type: object
+      required: [id, title, year, genres, poster_url, rating, vote_count]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        year:
+          type: integer
+        genres:
+          type: array
+          items:
+            type: string
+        poster_url:
+          type: ["string", "null"]
+        backdrop_url:
+          type: ["string", "null"]
+        rating:
+          type: number
+        vote_count:
+          type: integer
+        description:
+          type: ["string", "null"]
+        duration_minutes:
+          type: ["integer", "null"]
+        language:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        is_trending:
+          type: boolean
+        view_count:
+          type: integer
+        created_at:
+          type: string
+
+    MovieDetail:
+      type: object
+      required: [id, title, year, genres, poster_url, rating, vote_count]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        year:
+          type: integer
+        genres:
+          type: array
+          items:
+            type: string
+        poster_url:
+          type: ["string", "null"]
+        backdrop_url:
+          type: ["string", "null"]
+        rating:
+          type: number
+        vote_count:
+          type: integer
+        description:
+          type: ["string", "null"]
+        duration_minutes:
+          type: ["integer", "null"]
+        language:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        director:
+          type: ["string", "null"]
+        cast:
+          type: array
+          items:
+            type: string
+        trailer_url:
+          type: ["string", "null"]
+        is_trending:
+          type: boolean
+        view_count:
+          type: integer
+        sources_count:
+          type: integer
+        created_at:
+          type: string
+
+    MovieListResponse:
+      type: object
+      required: [movies, total, page, limit]
+      properties:
+        movies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    MovieSource:
+      type: object
+      required: [id, movie_id, quality, source_type, url]
+      properties:
+        id:
+          type: string
+        movie_id:
+          type: string
+        quality:
+          type: string
+          enum: [480p, 720p, 1080p, 4K]
+        source_type:
+          type: string
+          enum: [stream, download]
+        url:
+          type: string
+        source_name:
+          type: string
+        is_active:
+          type: boolean
+
+    MovieStats:
+      type: object
+      required: [total_movies, total_genres, movies_by_genre, recent_additions]
+      properties:
+        total_movies:
+          type: integer
+        total_genres:
+          type: integer
+        movies_by_genre:
+          type: array
+          items:
+            type: object
+            required: [genre, count]
+            properties:
+              genre:
+                type: string
+              count:
+                type: integer
+        recent_additions:
+          type: integer
+
+    Genre:
+      type: object
+      required: [name, count]
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        slug:
+          type: string
+
+    SearchResults:
+      type: object
+      required: [results, total, query]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        total:
+          type: integer
+        query:
+          type: string
+
+    WatchlistItem:
+      type: object
+      required: [id, movie_id, user_id, added_at]
+      properties:
+        id:
+          type: string
+        movie_id:
+          type: string
+        user_id:
+          type: string
+        added_at:
+          type: string
+        movie:
+          $ref: "#/components/schemas/Movie"
+
+    WatchlistInput:
+      type: object
+      required: [movie_id, user_id]
+      properties:
+        movie_id:
+          type: string
+        user_id:
+          type: string
+
+    Review:
+      type: object
+      required: [id, movie_id, user_id, rating, created_at]
+      properties:
+        id:
+          type: string
+        movie_id:
+          type: string
+        user_id:
+          type: string
+        rating:
+          type: number
+        content:
+          type: ["string", "null"]
+        author_name:
+          type: ["string", "null"]
+        author_avatar:
+          type: ["string", "null"]
+        created_at:
+          type: string
+
+    ReviewInput:
+      type: object
+      required: [movie_id, user_id, rating]
+      properties:
+        movie_id:
+          type: string
+        user_id:
+          type: string
+        rating:
+          type: number
+        content:
+          type: string
+
+    WatchHistoryItem:
+      type: object
+      required: [id, movie_id, user_id, progress_seconds, duration_seconds, watched_at]
+      properties:
+        id:
+          type: string
+        movie_id:
+          type: string
+        user_id:
+          type: string
+        progress_seconds:
+          type: integer
+        duration_seconds:
+          type: integer
+        completed:
+          type: boolean
+        watched_at:
+          type: string
+        movie:
+          $ref: "#/components/schemas/Movie"
+
+    WatchProgressInput:
+      type: object
+      required: [movie_id, user_id, progress_seconds, duration_seconds]
+      properties:
+        movie_id:
+          type: string
+        user_id:
+          type: string
+        progress_seconds:
+          type: integer
+        duration_seconds:
+          type: integer
+        completed:
+          type: boolean
+
+    ScrapingTriggerInput:
+      type: object
+      required: [source]
+      properties:
+        source:
+          type: string
+          enum: [all, moviebox, watchflix, showbox, fmovies]
+
+    ScrapingJob:
+      type: object
+      required: [job_id, source, status, started_at]
+      properties:
+        job_id:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+        started_at:
+          type: string
+
+    ScrapingLog:
+      type: object
+      required: [id, source, status, movies_found, created_at]
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+        movies_found:
+          type: integer
+        movies_added:
+          type: integer
+        errors:
+          type: ["integer", "null"]
+        message:
+          type: ["string", "null"]
+        created_at:
+          type: string
